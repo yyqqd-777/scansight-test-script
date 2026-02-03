@@ -113,5 +113,36 @@ echo
 echo "启动多设备测试脚本..."
 echo
 
-exec $PYTHON_CMD ./continuous_reading_multidevice_json.py \
-    --config "$CONFIG_FILE"
+#!/bin/bash
+set -e
+
+trap 'cleanup' INT TERM
+
+cleanup() {
+    echo
+    echo "🛑 捕获 Ctrl+C，正在终止 Python 进程..."
+    kill -TERM "$PY_PID" 2>/dev/null || true
+    wait "$PY_PID" 2>/dev/null || true
+    echo "✅ 已退出"
+    exit 0
+}
+
+# ……前面你的检测代码全部保留……
+
+echo "启动多设备测试脚本..."
+echo
+
+$PYTHON_CMD ./continuous_reading_multidevice_json_with_power.py \
+    --config "$CONFIG_FILE" \
+
+# $PYTHON_CMD ./continuous_reading_multidevice_json.py \
+#     --config "$CONFIG_FILE" \
+#     --max-cycle 0 \
+#     --cycle-mode \
+#     --check-interval 0.5 &
+# PY_PID=$!
+
+# wait "$PY_PID"
+
+
+
