@@ -29,6 +29,12 @@ Thumbs.db
 *.tmp
 *.temp
 
+# test data / archives
+*.tgz
+*.tar.gz
+*.zip
+test-set-1/
+
 ############################
 # 5️⃣ 数据 / 实验产物（重点）
 ############################
