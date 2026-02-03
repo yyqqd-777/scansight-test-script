@@ -1,0 +1,137 @@
+/*
+Filename: test_protocol.proto
+Date: 2024-07-11
+
+Description: used by test-client.py (host) and by test-server (target)
+
+Objective: using protobuf+zmq to interchange messages between test-server and test-clinet.py
+
+        
+To generate the cpp and py files:
+
+In the docker (the current installation of protoc requires some changes in path)
+  For the cpp:
+
+    export OLD_PATH=$(PATH) && \
+	  export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin && \
+	  <project root>$ cd tests && \
+	                      protoc --cpp_out=. test_protocol.proto && \
+	                      cd - && \
+                        export PATH=$$OLD_PATH 
+
+  For the python:
+    <project root>$ cd tests &&protoc --python_out=. test_protocol.proto &&cd - 
+
+
+Changelog: 
+
+
+
+*/
+
+syntax = "proto3";
+
+package imaging;
+
+// Represents a simple point in a 2D space
+message Point {
+  int32 x = 1;
+  int32 y = 2;
+}
+
+// Encapsulates image data
+message Image {
+  uint32 width = 1;        // Image width
+  uint32 height = 2;       // Image height
+  bytes data = 3;          // Raw image data
+}
+
+// Represents timing information for code reading
+message Times {
+  uint32 total = 1;
+  uint32 resize = 2;
+  uint32 convolve = 3;
+  uint32 find_coords = 4;
+  uint32 find_clusters = 5;
+  uint32 find_center = 6;
+  uint32 crop_and_blur = 7;
+  uint32 zxing = 8;
+  uint32 fill_result = 9;
+}
+
+
+// Detailed readings from code decoding
+message CodeReading {
+  uint64 frame_count = 1;
+  uint64 frame_aq_time_ms = 2;
+  Point datamatrix_pos = 3;
+  Point datamatrix_pos_mm10=4;
+  Point center = 5;
+  Point size = 6;
+  Point crop_corner = 7;
+  Point crop_size = 8;
+  repeated Point dm_corners = 9;
+  int32 angle = 10;
+  int32 angle_fine=11;
+  string data = 12;         // Decoded data as a string
+  bool valid = 13;
+  int32 coords_found = 14;
+  int32 convolution_max = 15;
+  int32 convolution_min = 16;
+  repeated Point clusters = 17;          // Clusters of points
+  repeated Point datamatrix_cluster = 18;
+  repeated Point coords = 19;
+  Times times = 20;      
+}
+
+// Container for images used in debugging
+message DebugImages {
+  Image imgOriginal = 1;   // Original image received by decode engine
+  Image imgThreshold = 2;  // Thresholded image
+  Image imgSmall = 3;      // Downsampled or processed image
+  Image imgCropped = 4;    // Cropped region of interest
+  Image imgCaptured = 5;    // image received by the camera
+}
+
+
+message CommandResponseBasic {
+  bool success = 1;      // Indicates if the command was successfully processed
+  string message = 2;    // Optional message with additional information
+  uint32 nFrames= 3;
+  uint32 nFramdesDecoded= 4;
+  uint32 tMax_us=5;
+  uint32 tMean_us=6;
+  uint32 tStd_us=7;
+  repeated uint32 tHistogram_us = 8;  
+}
+
+
+
+// Command requests from clients
+message CommandRequest {
+  enum CommandType {
+    CAPTURE_AND_DECODE_START = 0;       // Start capture and decode mode
+    CAPTURE_AND_DECODE_NEXT = 1;        // Next cycle in capture and decode mode
+    CAPTURE_AND_DECODE_STOP = 2;        // Stop capture and decode mode
+    DECODE_START = 3;                   // Start decode mode (requires an image)
+    DECODE_NEXT = 4;                    // Next cycle in decode mode (requires an image)
+    DECODE_STOP = 5;                    // Stop decode mode
+    DECODE_DEBUG_ON = 6;                // Turn on decode debug
+    DECODE_DEBUG_OFF = 7;               // Turn off decode debug
+    TIMING = 8;               // Turn off decode debug
+    QUIT = 9;                           // Quit command
+  }
+  CommandType command = 1;  // The command to perform
+  Image image = 2;          // Image to decode (for decode commands)
+  int32 exposure = 3;       // Exposure parameter for capture (initial commands)
+  int32 threshold = 4;      // Threshold parameter for decode (next commands)
+  int32 nFrames=5;          // How many frames to use for timing
+}
+
+// Responses to command requests
+message CommandResponseFull {
+  CodeReading last_decoding = 1;  // Last decoding result
+  Image imgOriginal = 2;         // The original image captured or processed
+  DebugImages debug_images = 3;  // Additional debug images if applicable
+}
+
