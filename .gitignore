@@ -51,6 +51,7 @@ test_result/
 *.xlsx
 *.csv
 *.txt
+!requirements.txt
 
 ############################
 # 6️⃣ 构建 / 编译产物
